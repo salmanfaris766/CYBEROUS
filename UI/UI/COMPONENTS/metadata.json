@@ -1,0 +1,6 @@
+{
+  "name": "CYBEROUS Shield",
+  "description": "Mock digital banking application (SecureBank) protected by a 5-agent real-time behavioral AI trust interdiction pipeline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
