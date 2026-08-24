@@ -244,16 +244,6 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
               Username / Account ID
             </label>
             <div style={{ position: 'relative' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  left: '14px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  fontSize: '16px',
-                  opacity: 0.7,
-                }}
-              </span>
               <input
                 id="username-input"
                 type="text"
@@ -292,16 +282,6 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
               Password
             </label>
             <div style={{ position: 'relative' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  left: '14px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  fontSize: '16px',
-                  opacity: 0.7,
-                }}
-              </span>
               <input
                 id="password-input"
                 type={showPassword ? 'text' : 'password'}
