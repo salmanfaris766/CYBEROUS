@@ -1,251 +1,224 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { SignalCollector } from '../signalCollector';
-import CyberousToggle from '../components/CyberousToggle';
+import confetti from 'canvas-confetti';
+import PinModal from '../components/PinModal';
 import OTPModal from '../components/OTPModal';
-import { loginUser } from '../api';
+import PipelineViz from '../components/PipelineViz';
+import { executeTransfer } from '../api';
 
-export default function Login({ cyberousEnabled, setCyberousEnabled }) {
+export default function Transfer({ cyberousEnabled }) {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('alice');
-  const [password, setPassword] = useState('password123');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [balance, setBalance] = useState(12450.0);
+  const [recipient, setRecipient] = useState('Bob Martinez');
+  const [amount, setAmount] = useState('250.00');
+  const [showPinModal, setShowPinModal] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
-  const [otpContext, setOtpContext] = useState('');
-
-  const collectorRef = useRef(null);
+  const [transferState, setTransferState] = useState(null); // 'grant' | 'verify' | 'freeze' | null
+  const [resultData, setResultData] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [replayKey, setReplayKey] = useState(0);
 
   useEffect(() => {
-    collectorRef.current = new SignalCollector();
-    return () => {
-      if (collectorRef.current) {
-        collectorRef.current.stop();
-      }
-    };
-  }, []);
+    const storedBalance = parseFloat(localStorage.getItem('balance') || '12450.00');
+    setBalance(storedBalance);
 
-  const handleFormFocus = () => {
-    if (collectorRef.current) {
-      collectorRef.current.start();
+    if (localStorage.getItem('frozen') === 'true') {
+      navigate('/dashboard');
     }
-  };
+  }, [navigate]);
 
-  const handleQuickFill = (user, pass) => {
-    setUsername(user);
-    setPassword(pass);
-    setErrorMsg('');
-  };
-
-  const handleSubmit = async (e) => {
+  const handleOpenPin = (e) => {
     e.preventDefault();
-    setErrorMsg('');
+    if (!recipient || !amount || Number(amount) <= 0) return;
+    setShowPinModal(true);
+  };
+
+  const handlePresetSelect = (targetRecipient, targetAmount) => {
+    setRecipient(targetRecipient);
+    setAmount(targetAmount);
+    setTransferState(null);
+    setResultData(null);
+  };
+
+  const handlePinConfirm = async (pin) => {
     setLoading(true);
-
-    let behavior_data = null;
-    if (cyberousEnabled && collectorRef.current) {
-      behavior_data = collectorRef.current.stop();
-    }
-
     try {
-      const response = await loginUser({
-        username,
-        password,
-        cyberous_enabled: cyberousEnabled,
-        behavior_data,
+      const res = await executeTransfer({
+        amount: Number(amount),
+        recipient,
+        pin,
       });
 
-      if (response && response.token) {
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('username', response.username || username);
-        localStorage.setItem('balance', response.balance?.toString() || '12450.00');
-        localStorage.setItem('trust_score', response.trust_score?.toString() || '92');
-        localStorage.setItem('cyberous_enabled', cyberousEnabled.toString());
-        localStorage.removeItem('frozen');
-        localStorage.removeItem('freeze_reason');
+      setShowPinModal(false);
+      setResultData(res);
+      setTransferState(res.decision);
+      setReplayKey((k) => k + 1);
 
-        if (response.agents) {
-          sessionStorage.setItem('login_agents', JSON.stringify(response.agents));
+      if (res.decision === 'grant') {
+        const newBal = res.new_balance !== undefined ? res.new_balance : balance - Number(amount);
+        setBalance(newBal);
+        localStorage.setItem('balance', newBal.toFixed(2));
+
+        // Fire festive victory confetti
+        try {
+          if (typeof confetti === 'function') {
+            confetti({
+              particleCount: 80,
+              spread: 70,
+              origin: { y: 0.6 },
+              colors: ['#FC8F8F', '#B44446', '#22c55e', '#FFFFFF'],
+            });
+          }
+        } catch (e) {
+          // ignore if canvas not supported
         }
-
-        navigate('/dashboard');
+      } else if (res.decision === 'verify') {
+        setTimeout(() => {
+          setShowOtpModal(true);
+        }, 600);
+      } else if (res.decision === 'freeze') {
+        localStorage.setItem('frozen', 'true');
+        localStorage.setItem(
+          'freeze_reason',
+          res.explanation || 'CRITICAL EXFILTRATION INTERCEPTED: Unauthorized transaction velocity tripped CYBEROUS Shield.'
+        );
       }
     } catch (err) {
-      if (err.status === 403 || err.response?.status === 403) {
-        const freezeReason = err.data?.freeze_reason || 'Account interdicted. Biometric anomaly detected by CYBEROUS Shield.';
-        localStorage.setItem('frozen', 'true');
-        localStorage.setItem('freeze_reason', freezeReason);
-        if (err.data?.agents) {
-          sessionStorage.setItem('login_agents', JSON.stringify(err.data.agents));
-        }
-        setOtpContext(freezeReason);
-        setErrorMsg('Account frozen. Multi-vector threat detected. OTP verification required.');
-        setShowOtpModal(true);
-      } else if (err.status === 401 || err.response?.status === 401) {
-        setErrorMsg('Invalid credentials. Check username or password.');
-      } else {
-        setErrorMsg(err.message || 'Authentication error. Please try again.');
-      }
+      alert('Transfer failed: ' + (err.message || 'Network error'));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOtpSuccess = () => {
+    setTransferState('grant');
+    const newBal = balance - Number(amount);
+    setBalance(newBal);
+    localStorage.setItem('balance', newBal.toFixed(2));
+  };
+
   return (
-    <div
-      id="login-page-wrapper"
+    <motion.div
+      id="transfer-page-container"
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
       style={{
-        minHeight: '100vh',
+        maxWidth: '740px',
+        margin: '0 auto',
+        padding: '100px 20px 80px',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 16px',
-        position: 'relative',
+        flexDirection: 'column',
+        gap: '24px',
       }}
     >
-      {/* Decorative ambient glowing orb */}
-      <div
-        style={{
-          position: 'absolute',
-          width: '500px',
-          height: '500px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(180, 68, 70, 0.28) 0%, rgba(100, 36, 47, 0) 70%)',
-          top: '20%',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          pointerEvents: 'none',
-          filter: 'blur(40px)',
-        }}
-      />
-
-      {/* Main Login Card */}
-      <motion.div
-        id="login-card"
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-panel"
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          padding: '40px 36px',
-          borderRadius: '24px',
-          background: 'rgba(56, 18, 27, 0.72)',
-          backdropFilter: 'blur(24px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-          border: '1px solid rgba(255, 255, 255, 0.14)',
-          position: 'relative',
-          zIndex: 10,
-        }}
-      >
-        {/* Top-Right Toggle inside the card */}
-        <div
+      {/* Top Back Button */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <button
+          id="btn-back-to-dashboard"
+          onClick={() => navigate('/dashboard')}
           style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            marginBottom: '16px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'rgba(255, 255, 255, 0.06)',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            borderRadius: '20px',
+            padding: '8px 18px',
+            color: '#DFD9D8',
+            fontFamily: 'Space Grotesk, sans-serif',
+            fontWeight: 600,
+            fontSize: '13.5px',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = '#FC8F8F';
+            e.currentTarget.style.color = '#FFFFFF';
+            e.currentTarget.style.transform = 'translateX(-3px)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+            e.currentTarget.style.color = '#DFD9D8';
+            e.currentTarget.style.transform = 'translateX(0)';
           }}
         >
-          <CyberousToggle
-            enabled={cyberousEnabled}
-            onToggle={(newVal) => {
-              setCyberousEnabled(newVal);
-              localStorage.setItem('cyberous_enabled', newVal.toString());
-            }}
-            size="small"
-          />
-        </div>
+          <span>←</span> Back to Dashboard
+        </button>
 
-        {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          <div
-            style={{
-              fontSize: '38px',
-              marginBottom: '6px',
-              filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.3))',
-            }}
-          >
-            🏦
-          </div>
+        <div style={{ fontSize: '12px', color: 'rgba(223, 217, 216, 0.7)' }}>
+          Mode: <strong style={{ color: cyberousEnabled ? '#22c55e' : '#FC8F8F' }}>{cyberousEnabled ? 'Shield Active' : 'Shield Off'}</strong>
+        </div>
+      </div>
+
+      {/* Main Transfer Glass Card */}
+      <div
+        id="card-transfer-main"
+        className="glass-panel"
+        style={{
+          padding: '36px 32px',
+          borderRadius: '24px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px' }}>
+          <span style={{ fontSize: '24px' }}>💸</span>
           <h1
-            id="login-bank-title"
+            id="transfer-card-header"
             style={{
               fontFamily: 'Space Grotesk, sans-serif',
-              fontWeight: 800,
-              fontSize: '30px',
-              letterSpacing: '-0.03em',
-              marginBottom: '4px',
+              fontWeight: 700,
+              fontSize: '24px',
+              color: '#FFFFFF',
             }}
-            className="text-coral-gradient"
           >
-            SecureBank
+            Funds Transfer
           </h1>
-          <p
-            id="login-subtitle"
-            style={{
-              fontSize: '13px',
-              color: '#DFD9D8',
-              fontFamily: 'Inter, sans-serif',
-              letterSpacing: '0.02em',
-            }}
-          >
-            Behavioral Trust Authentication
-          </p>
         </div>
 
-        {/* Error Banner */}
-        <AnimatePresence>
-          {errorMsg && (
-            <motion.div
-              id="login-error-banner"
-              initial={{ opacity: 0, height: 0, y: -8 }}
-              animate={{ opacity: 1, height: 'auto', y: 0 }}
-              exit={{ opacity: 0, height: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
-              style={{
-                background: 'rgba(255, 71, 87, 0.16)',
-                border: '1px solid rgba(255, 71, 87, 0.45)',
-                borderRadius: '12px',
-                padding: '10px 14px',
-                color: '#FF4757',
-                fontSize: '13px',
-                lineHeight: '1.4',
-                marginBottom: '20px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span>⚠️</span>
-              <span>{errorMsg}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Login Form */}
-        <form
-          id="login-form"
-          onSubmit={handleSubmit}
-          onFocus={handleFormFocus}
-          style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+        {/* Current Balance Display Panel */}
+        <div
+          id="transfer-balance-panel"
+          style={{
+            background: 'rgba(255, 255, 255, 0.05)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: '16px',
+            padding: '16px 20px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '26px',
+          }}
         >
-          {/* Username Input */}
+          <span style={{ fontSize: '13px', color: '#DFD9D8' }}>Current Balance</span>
+          <span
+            className="tabular-nums font-heading"
+            style={{
+              fontSize: '22px',
+              fontWeight: 800,
+              color: '#FFFFFF',
+            }}
+          >
+            ₹{balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+
+        {/* Transfer Form */}
+        <form onSubmit={handleOpenPin} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Recipient Input */}
           <div>
             <label
-              htmlFor="username-input"
+              htmlFor="recipient-input"
               style={{
                 display: 'block',
-                fontSize: '12.5px',
+                fontSize: '13px',
                 fontWeight: 600,
                 color: '#DFD9D8',
                 marginBottom: '6px',
                 fontFamily: 'Space Grotesk, sans-serif',
               }}
             >
-              Username / Account ID
+              Beneficiary Name / Account ID
             </label>
             <div style={{ position: 'relative' }}>
               <span
@@ -255,47 +228,46 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                   top: '50%',
                   transform: 'translateY(-50%)',
                   fontSize: '16px',
-                  opacity: 0.7,
+                  opacity: 0.75,
                 }}
               >
                 👤
               </span>
               <input
-                id="username-input"
+                id="recipient-input"
                 type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                placeholder="Enter beneficiary name"
                 required
                 style={{
                   width: '100%',
-                  padding: '13px 14px 13px 42px',
+                  padding: '13px 14px 13px 44px',
                   borderRadius: '14px',
                   background: 'rgba(255, 255, 255, 0.07)',
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   color: '#FFFFFF',
-                  fontSize: '14px',
+                  fontSize: '14.5px',
                   fontFamily: 'Inter, sans-serif',
-                  transition: 'all 0.2s ease',
                 }}
               />
             </div>
           </div>
 
-          {/* Password Input */}
+          {/* Amount Input */}
           <div>
             <label
-              htmlFor="password-input"
+              htmlFor="amount-input"
               style={{
                 display: 'block',
-                fontSize: '12.5px',
+                fontSize: '13px',
                 fontWeight: 600,
                 color: '#DFD9D8',
                 marginBottom: '6px',
                 fontFamily: 'Space Grotesk, sans-serif',
               }}
             >
-              Password
+              Transfer Amount (INR)
             </label>
             <div style={{ position: 'relative' }}>
               <span
@@ -304,136 +276,257 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                   left: '14px',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  fontSize: '16px',
-                  opacity: 0.7,
+                  fontSize: '18px',
+                  fontWeight: 700,
+                  color: '#FC8F8F',
                 }}
               >
-                🔒
+                ₹
               </span>
               <input
-                id="password-input"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                id="amount-input"
+                type="number"
+                step="0.01"
+                min="1"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
                 required
                 style={{
                   width: '100%',
-                  padding: '13px 44px 13px 42px',
+                  padding: '13px 14px 13px 38px',
                   borderRadius: '14px',
                   background: 'rgba(255, 255, 255, 0.07)',
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   color: '#FFFFFF',
-                  fontSize: '14px',
-                  fontFamily: 'Inter, sans-serif',
-                  transition: 'all 0.2s ease',
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  fontFamily: 'Space Grotesk, sans-serif',
                 }}
               />
+            </div>
+          </div>
+
+          {/* Quick Demo Scenario Buttons */}
+          <div
+            style={{
+              padding: '14px',
+              borderRadius: '14px',
+              background: 'rgba(255, 255, 255, 0.03)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+            }}
+          >
+            <div style={{ fontSize: '12px', fontWeight: 600, color: '#DFD9D8', marginBottom: '8px', fontFamily: 'Space Grotesk, sans-serif' }}>
+              ⚡ NeuralX Test Vectors (Click to load scenario):
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
-                id="btn-toggle-password"
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
+                id="btn-preset-small"
+                onClick={() => handlePresetSelect('Bob Martinez (Friend)', '250.00')}
                 style={{
-                  position: 'absolute',
-                  right: '14px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
+                  padding: '5px 10px',
+                  borderRadius: '10px',
+                  background: 'rgba(34, 197, 94, 0.12)',
+                  border: '1px solid rgba(34, 197, 94, 0.3)',
+                  color: '#22c55e',
+                  fontSize: '11.5px',
                   cursor: 'pointer',
-                  fontSize: '15px',
-                  opacity: 0.75,
+                  fontWeight: 600,
                 }}
               >
-                {showPassword ? '👁️' : '🙈'}
+                🟢 ₹250 (Safe → Grant)
+              </button>
+              <button
+                type="button"
+                id="btn-preset-medium"
+                onClick={() => handlePresetSelect('Apex Cloud Hosting', '9500.00')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '10px',
+                  background: 'rgba(251, 191, 36, 0.12)',
+                  border: '1px solid rgba(251, 191, 36, 0.3)',
+                  color: '#FBBF24',
+                  fontSize: '11.5px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                🟡 ₹9,500 (Step-Up → OTP)
+              </button>
+              <button
+                type="button"
+                id="btn-preset-large"
+                onClick={() => handlePresetSelect('Unknown Dark Syndicate', '85000.00')}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '10px',
+                  background: 'rgba(255, 71, 87, 0.15)',
+                  border: '1px solid rgba(255, 71, 87, 0.4)',
+                  color: '#FF4757',
+                  fontSize: '11.5px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                🔴 ₹85,000 (Exfiltration → Freeze)
               </button>
             </div>
           </div>
 
-          {/* Sign In Button */}
+          {/* Authorize Transfer Button */}
           <button
-            id="btn-login-submit"
+            id="btn-authorize-transfer"
             type="submit"
-            disabled={loading}
             className="cyber-btn-primary"
             style={{
-              width: '100%',
-              padding: '14px',
-              fontSize: '15px',
-              letterSpacing: '0.02em',
-              marginTop: '6px',
+              padding: '16px',
+              fontSize: '16px',
+              marginTop: '8px',
             }}
           >
-            {loading ? 'Analyzing Biometrics...' : 'Sign In'}
+            Authorize Transfer
           </button>
         </form>
+      </div>
 
-        {/* Demo Fast Fill Pill Links */}
-        <div
-          id="demo-credentials-helper"
-          style={{
-            marginTop: '24px',
-            paddingTop: '18px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-            textAlign: 'center',
-            fontSize: '12px',
-            color: 'rgba(223, 217, 216, 0.75)',
-          }}
-        >
-          <div style={{ marginBottom: '8px', fontWeight: 500 }}>
-            Hackathon NeuralX Demo Presets:
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              id="demo-preset-alice"
-              type="button"
-              onClick={() => handleQuickFill('alice', 'password123')}
+      {/* Decision Results Container */}
+      <AnimatePresence>
+        {transferState && (
+          <motion.div
+            id="transfer-decision-result-card"
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.4 }}
+            className={`glass-panel ${transferState === 'freeze' ? 'animate-pulse-red' : ''}`}
+            style={{
+              padding: '30px',
+              borderRadius: '24px',
+              background:
+                transferState === 'grant'
+                  ? 'linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(61, 22, 32, 0.8) 100%)'
+                  : transferState === 'verify'
+                  ? 'linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(61, 22, 32, 0.8) 100%)'
+                  : 'linear-gradient(135deg, rgba(255, 71, 87, 0.25) 0%, rgba(61, 22, 32, 0.95) 100%)',
+              border:
+                transferState === 'grant'
+                  ? '1px solid rgba(34, 197, 94, 0.5)'
+                  : transferState === 'verify'
+                  ? '1px solid rgba(251, 191, 36, 0.5)'
+                  : '2px solid rgba(255, 71, 87, 0.85)',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ fontSize: '38px', marginBottom: '10px' }}>
+              {transferState === 'grant' ? '✅' : transferState === 'verify' ? '⚠️' : '🚨'}
+            </div>
+
+            <h2
               style={{
-                background: 'rgba(34, 197, 94, 0.12)',
-                border: '1px solid rgba(34, 197, 94, 0.35)',
-                color: '#22c55e',
-                borderRadius: '16px',
-                padding: '4px 10px',
-                fontSize: '11.5px',
-                cursor: 'pointer',
                 fontFamily: 'Space Grotesk, sans-serif',
-                fontWeight: 600,
+                fontWeight: 800,
+                fontSize: '22px',
+                color: '#FFFFFF',
+                marginBottom: '8px',
               }}
             >
-              👤 Alice (Legitimate)
-            </button>
-            <button
-              id="demo-preset-attacker"
-              type="button"
-              onClick={() => handleQuickFill('attacker', 'password123')}
-              style={{
-                background: 'rgba(255, 71, 87, 0.12)',
-                border: '1px solid rgba(255, 71, 87, 0.35)',
-                color: '#FF4757',
-                borderRadius: '16px',
-                padding: '4px 10px',
-                fontSize: '11.5px',
-                cursor: 'pointer',
-                fontFamily: 'Space Grotesk, sans-serif',
-                fontWeight: 600,
-              }}
-            >
-              ⚔️ Attacker (Simulated Bot)
-            </button>
-          </div>
-        </div>
-      </motion.div>
+              {transferState === 'grant'
+                ? 'TRANSACTION GRANTED'
+                : transferState === 'verify'
+                ? 'STEP-UP VERIFICATION REQUIRED'
+                : 'SECURITY INTERDICTION: ACCOUNT FROZEN'}
+            </h2>
 
-      {/* Step-up OTP Modal for recovery if frozen */}
+            <p style={{ color: '#DFD9D8', fontSize: '14px', lineHeight: '1.5', maxWidth: '560px', margin: '0 auto 20px' }}>
+              {resultData?.explanation}
+            </p>
+
+            {transferState === 'grant' && (
+              <button
+                id="btn-return-dashboard-grant"
+                onClick={() => navigate('/dashboard')}
+                className="cyber-btn-primary"
+                style={{ padding: '12px 28px', fontSize: '14.5px' }}
+              >
+                Return to Dashboard
+              </button>
+            )}
+
+            {transferState === 'verify' && (
+              <button
+                id="btn-open-otp-verify"
+                onClick={() => setShowOtpModal(true)}
+                style={{
+                  padding: '12px 28px',
+                  borderRadius: '14px',
+                  background: 'rgba(251, 191, 36, 0.2)',
+                  border: '1px solid #FBBF24',
+                  color: '#FBBF24',
+                  fontWeight: 700,
+                  fontSize: '14.5px',
+                  cursor: 'pointer',
+                  fontFamily: 'Space Grotesk, sans-serif',
+                }}
+              >
+                🔐 Enter 6-Digit OTP Code
+              </button>
+            )}
+
+            {transferState === 'freeze' && (
+              <button
+                id="btn-terminated-exit"
+                onClick={() => {
+                  localStorage.removeItem('token');
+                  localStorage.removeItem('frozen');
+                  localStorage.removeItem('freeze_reason');
+                  navigate('/login');
+                }}
+                style={{
+                  padding: '12px 28px',
+                  borderRadius: '14px',
+                  background: '#FF4757',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  fontSize: '14.5px',
+                  cursor: 'pointer',
+                  fontFamily: 'Space Grotesk, sans-serif',
+                }}
+              >
+                Session Terminated — Return to Login
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Real-time Replay of 5-Agent Pipeline */}
+      {resultData && resultData.agents && (
+        <PipelineViz
+          agents={resultData.agents}
+          replayKey={replayKey}
+          title="⚡ Transaction Interdiction Telemetry"
+        />
+      )}
+
+      {/* Pin Modal */}
+      <PinModal
+        isOpen={showPinModal}
+        onClose={() => setShowPinModal(false)}
+        onConfirm={handlePinConfirm}
+        amount={amount}
+        recipient={recipient}
+        loading={loading}
+      />
+
+      {/* OTP Modal */}
       <OTPModal
         isOpen={showOtpModal}
         onClose={() => setShowOtpModal(false)}
-        onSuccess={() => {
-          setShowOtpModal(false);
-          navigate('/dashboard');
-        }}
-        contextMessage={otpContext}
+        onSuccess={handleOtpSuccess}
+        contextMessage={resultData?.explanation}
       />
-    </div>
+    </motion.div>
   );
 }

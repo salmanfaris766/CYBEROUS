@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import Navbar from './components/Navbar';
+import ErrorBoundary from './components/ErrorBoundary';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Transfer from './pages/Transfer';
@@ -17,7 +18,7 @@ function AppContent() {
     localStorage.setItem('cyberous_enabled', cyberousEnabled.toString());
   }, [cyberousEnabled]);
 
-  const isAuthPage = location.pathname === '/login';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/';
 
   const handleHistoryScroll = () => {
     const timelineEl = document.getElementById('dashboard-trust-timeline-card');
@@ -45,6 +46,7 @@ function AppContent() {
 
       <AnimatePresence mode="wait">
         <Routes location={location}>
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route
             path="/login"
             element={
@@ -79,8 +81,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

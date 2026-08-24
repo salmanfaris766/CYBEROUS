@@ -16,23 +16,44 @@ import OTPModal from '../components/OTPModal';
 import { fetchTransactions, fetchTrustHistory } from '../api';
 
 function AnimatedNumber({ value, prefix = '', suffix = '', decimals = 0 }) {
-  const spring = useSpring(0, { mass: 0.8, stiffness: 60, damping: 15 });
-  const display = useTransform(spring, (current) => {
-    return (
-      prefix +
-      Number(current).toLocaleString('en-IN', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      }) +
-      suffix
-    );
-  });
+  const [displayValue, setDisplayValue] = useState(Number(value) || 0);
 
   useEffect(() => {
-    spring.set(value);
-  }, [value, spring]);
+    const startVal = displayValue;
+    const endVal = Number(value) || 0;
+    if (startVal === endVal) return;
 
-  return <motion.span>{display}</motion.span>;
+    const duration = 600; // ms
+    const startTime = performance.now();
+    let animationFrameId;
+
+    const update = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const current = startVal + (endVal - startVal) * ease;
+      setDisplayValue(current);
+
+      if (progress < 1) {
+        animationFrameId = requestAnimationFrame(update);
+      }
+    };
+
+    animationFrameId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [value]);
+
+  return (
+    <span>
+      {prefix}
+      {Number(displayValue).toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })}
+      {suffix}
+    </span>
+  );
 }
 
 export default function Dashboard({ cyberousEnabled }) {
