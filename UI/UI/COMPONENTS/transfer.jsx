@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
-import PinModal from '../components/PinModal';
-import OTPModal from '../components/OTPModal';
-import PipelineViz from '../components/PipelineViz';
-import { executeTransfer } from '../api';
+import PinModal from './PinModal';
+import OTPModal from './OTPModal';
+import PipelineViz from './PipelineViz';
+import { executeTransfer } from './api';
 
 export default function Transfer({ cyberousEnabled }) {
   const navigate = useNavigate();

@@ -10,10 +10,10 @@ import {
   Tooltip,
   ReferenceLine,
 } from 'recharts';
-import PipelineViz from '../components/PipelineViz';
-import FreezeBanner from '../components/FreezeBanner';
-import OTPModal from '../components/OTPModal';
-import { fetchTransactions, fetchTrustHistory } from '../api';
+import PipelineViz from './PipelineViz';
+import FreezeBanner from './FreezeBanner';
+import OTPModal from './OTPModal';
+import { fetchTransactions, fetchTrustHistory } from './api';
 
 function AnimatedNumber({ value, prefix = '', suffix = '', decimals = 0 }) {
   const [displayValue, setDisplayValue] = useState(Number(value) || 0);

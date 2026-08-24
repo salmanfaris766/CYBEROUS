@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import CyberousToggle from './CyberousToggle';
+import CyberousToggle from './cyberoustoggle';
 
 export default function Navbar({ cyberousEnabled, setCyberousEnabled, onHistoryClick }) {
   const location = useLocation();

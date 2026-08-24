@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { verifyOtp } from '../api';
+import { verifyOtp } from './api';
 
 export default function OTPModal({ isOpen, onClose, onSuccess, contextMessage }) {
   const [digits, setDigits] = useState(['', '', '', '', '', '']);

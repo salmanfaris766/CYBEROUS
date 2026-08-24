@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import Navbar from './components/Navbar';
-import ErrorBoundary from './components/ErrorBoundary';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Transfer from './pages/Transfer';
+import Navbar from './Navbar';
+import ErrorBoundary from './ErrorBoundary';
+import Login from './login';
+import Dashboard from './Dashboard';
+import Transfer from './transfer';
 
 function AppContent() {
   const location = useLocation();

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { SignalCollector } from '../signalCollector';
-import CyberousToggle from '../components/CyberousToggle';
-import OTPModal from '../components/OTPModal';
-import { loginUser } from '../api';
+import { SignalCollector } from './signalcollector';
+import CyberousToggle from './cyberoustoggle';
+import OTPModal from './OTPModal';
+import { loginUser } from './api';
 
 export default function Login({ cyberousEnabled, setCyberousEnabled }) {
   const navigate = useNavigate();
