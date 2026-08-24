@@ -8,13 +8,14 @@ import { loginUser } from './api';
 
 export default function Login({ cyberousEnabled, setCyberousEnabled }) {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('alice');
-  const [password, setPassword] = useState('password123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpContext, setOtpContext] = useState('');
+  const [isAttackSimulation, setIsAttackSimulation] = useState(false);
 
   const collectorRef = useRef(null);
 
@@ -47,6 +48,11 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
     let behavior_data = null;
     if (cyberousEnabled && collectorRef.current) {
       behavior_data = collectorRef.current.stop();
+    }
+
+    // Add attack simulation flag if set
+    if (isAttackSimulation && behavior_data) {
+      behavior_data.is_attack_simulation = true;
     }
 
     try {
@@ -161,15 +167,6 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
 
         {/* Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          <div
-            style={{
-              fontSize: '38px',
-              marginBottom: '6px',
-              filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.3))',
-            }}
-          >
-            🏦
-          </div>
           <h1
             id="login-bank-title"
             style={{
@@ -219,7 +216,6 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                 gap: '8px',
               }}
             >
-              <span>⚠️</span>
               <span>{errorMsg}</span>
             </motion.div>
           )}
@@ -257,8 +253,6 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                   fontSize: '16px',
                   opacity: 0.7,
                 }}
-              >
-                👤
               </span>
               <input
                 id="username-input"
@@ -307,8 +301,6 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                   fontSize: '16px',
                   opacity: 0.7,
                 }}
-              >
-                🔒
               </span>
               <input
                 id="password-input"
@@ -345,7 +337,7 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                   opacity: 0.75,
                 }}
               >
-                {showPassword ? '👁️' : '🙈'}
+                {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
           </div>
@@ -381,13 +373,13 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
           }}
         >
           <div style={{ marginBottom: '8px', fontWeight: 500 }}>
-            Hackathon NeuralX Demo Presets:
+            Cyberous Demo Presets:
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <button
-              id="demo-preset-alice"
+              id="demo-preset-naren"
               type="button"
-              onClick={() => handleQuickFill('alice', 'password123')}
+              onClick={() => handleQuickFill('naren', 'password123')}
               style={{
                 background: 'rgba(34, 197, 94, 0.12)',
                 border: '1px solid rgba(34, 197, 94, 0.35)',
@@ -400,12 +392,15 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                 fontWeight: 600,
               }}
             >
-              👤 Alice (Legitimate)
+              Naren (Legitimate)
             </button>
             <button
-              id="demo-preset-attacker"
+              id="demo-preset-salman"
               type="button"
-              onClick={() => handleQuickFill('attacker', 'password123')}
+              onClick={() => {
+                handleQuickFill('salman', 'password123');
+                setIsAttackSimulation(true);
+              }}
               style={{
                 background: 'rgba(255, 71, 87, 0.12)',
                 border: '1px solid rgba(255, 71, 87, 0.35)',
@@ -418,7 +413,7 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
                 fontWeight: 600,
               }}
             >
-              ⚔️ Attacker (Simulated Bot)
+              Salman (Simulated Bot)
             </button>
           </div>
         </div>

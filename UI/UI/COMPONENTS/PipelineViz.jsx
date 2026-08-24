@@ -2,14 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 
 const DEFAULT_AGENTS = [
-  { name: 'Device Fingerprint', model: 'Logistic Regression', score: 92, status: 'pass', icon: '📡', note: 'Hardware & TLS nominal' },
-  { name: 'Keystroke Dynamics', model: 'Isolation Forest', score: 88, status: 'pass', icon: '🔍', note: 'Flight timings match baseline' },
-  { name: 'Mouse Kinetics', model: 'One-Class SVM', score: 94, status: 'pass', icon: '👣', note: 'Biological trajectory jitter' },
-  { name: 'Context Anomaly', model: 'XGBoost Classifier', score: 90, status: 'pass', icon: '🧠', note: 'Transaction patterns safe' },
-  { name: 'LLM Reasoning', model: 'LLM Reasoning', score: 91, status: 'pass', icon: '💬', note: 'Consensus: Risk Nominal' },
+  { name: 'Device Fingerprint', model: 'Logistic Regression', score: 92, status: 'pass', note: 'Hardware & TLS nominal' },
+  { name: 'Keystroke Dynamics', model: 'Isolation Forest', score: 88, status: 'pass', note: 'Flight timings match baseline' },
+  { name: 'Mouse Kinetics', model: 'One-Class SVM', score: 94, status: 'pass', note: 'Biological trajectory jitter' },
+  { name: 'Context Anomaly', model: 'XGBoost Classifier', score: 90, status: 'pass', note: 'Transaction patterns safe' },
+  { name: 'LLM Reasoning', model: 'LLM Reasoning', score: 91, status: 'pass', note: 'Consensus: Risk Nominal' },
 ];
 
-export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5-Agent Interdiction Engine', replayKey = 0 }) {
+export default function PipelineViz({ agents = null, title = 'Cyberous 5-Agent Interdiction Engine', replayKey = 0 }) {
   const [pipelineData, setPipelineData] = useState([]);
   const [activeStep, setActiveStep] = useState(0);
 
@@ -42,16 +42,17 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
   }, [agents, replayKey]);
 
   const getScoreColor = (score) => {
-    if (score >= 70) return '#22c55e'; // Success Green
-    if (score >= 40) return '#FBBF24'; // Warning Amber
-    return '#FF4757'; // Emergency Red
+    if (score >= 70) return '#FC8F8F'; // Coral primary
+    if (score >= 40) return '#FBBF24'; // Amber
+    return '#FF4757'; // Red
   };
 
   const getStatusBadge = (agent, isLit) => {
-    if (!isLit) return { label: 'PENDING', bg: 'rgba(255,255,255,0.06)', color: '#DFD9D8', border: 'rgba(255,255,255,0.1)' };
-    if (agent.score >= 70) return { label: 'PASS', bg: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: 'rgba(34, 197, 94, 0.4)' };
-    if (agent.score >= 40) return { label: 'ELEVATED', bg: 'rgba(251, 191, 36, 0.15)', color: '#FBBF24', border: 'rgba(251, 191, 36, 0.4)' };
-    return { label: 'INTERDICT', bg: 'rgba(255, 71, 87, 0.2)', color: '#FF4757', border: 'rgba(255, 71, 87, 0.5)' };
+    if (!isLit) return { label: 'WAITING', bg: 'rgba(255,255,255,0.06)', color: '#9CA3AF', border: 'rgba(255,255,255,0.1)' };
+    if (agent.status === 'done') return { label: 'DONE', bg: 'rgba(252, 143, 143, 0.15)', color: '#FC8F8F', border: 'rgba(252, 143, 143, 0.4)' };
+    if (agent.status === 'verify') return { label: 'VERIFY', bg: 'rgba(251, 191, 36, 0.15)', color: '#FBBF24', border: 'rgba(251, 191, 36, 0.4)' };
+    if (agent.status === 'alert') return { label: 'ALERT', bg: 'rgba(255, 71, 87, 0.2)', color: '#FF4757', border: 'rgba(255, 71, 87, 0.5)' };
+    return { label: 'DONE', bg: 'rgba(252, 143, 143, 0.15)', color: '#FC8F8F', border: 'rgba(252, 143, 143, 0.4)' };
   };
 
   return (
@@ -77,7 +78,6 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '20px' }}>⚡</span>
           <h3
             id="pipeline-header-title"
             style={{
@@ -196,7 +196,7 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
                       border: '1px solid rgba(255, 255, 255, 0.15)',
                     }}
                   >
-                    {agent.icon || '🛡️'}
+                    <span style={{ fontSize: '18px' }}>●</span>
                   </div>
 
                   <span
@@ -236,14 +236,14 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
                       color: '#FC8F8F',
                       fontFamily: 'Inter, sans-serif',
                       fontWeight: 500,
-                      marginBottom: '10px',
+                      marginBottom: '6px',
                     }}
                   >
-                    {agent.model}
+                    {agent.latency_ms}ms latency
                   </div>
                 </div>
 
-                {/* Score & Telemetry description */}
+                {/* Score & Insight description */}
                 <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)', paddingTop: '10px' }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: '11px', color: '#DFD9D8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -258,14 +258,14 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
                         textShadow: isLit ? `0 0 10px ${scoreColor}80` : 'none',
                       }}
                     >
-                      {isLit ? agent.score : '--'}
+                      {isLit && agent.score !== null ? agent.score : '--'}
                       <span style={{ fontSize: '11px', fontWeight: 500, color: 'rgba(255,255,255,0.4)', marginLeft: '2px' }}>
                         /100
                       </span>
                     </span>
                   </div>
 
-                  {agent.note && isLit && (
+                  {agent.insight && isLit && (
                     <p
                       style={{
                         fontSize: '10.5px',
@@ -279,7 +279,7 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
                         WebkitBoxOrient: 'vertical',
                       }}
                     >
-                      {agent.note}
+                      {agent.insight}
                     </p>
                   )}
                 </div>
@@ -309,9 +309,9 @@ export default function PipelineViz({ agents = null, title = '🛡️ CYBEROUS 5
           </span>
         </div>
         <div style={{ display: 'flex', gap: '14px' }}>
-          <span style={{ color: '#22c55e' }}>● ≥70 Nominal</span>
-          <span style={{ color: '#FBBF24' }}>● 40–69 Step-Up</span>
-          <span style={{ color: '#FF4757' }}>● &lt;40 Interdict</span>
+          <span style={{ color: '#FC8F8F' }}>● Done</span>
+          <span style={{ color: '#FBBF24' }}>● Verify</span>
+          <span style={{ color: '#FF4757' }}>● Alert</span>
         </div>
       </div>
     </div>

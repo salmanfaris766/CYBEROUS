@@ -95,7 +95,6 @@ export default function Navbar({ cyberousEnabled, setCyberousEnabled, onHistoryC
             cursor: 'pointer',
           }}
         >
-          <span style={{ fontSize: '22px' }}>🛡️</span>
           <span
             style={{
               fontFamily: 'Space Grotesk, sans-serif',
@@ -105,7 +104,7 @@ export default function Navbar({ cyberousEnabled, setCyberousEnabled, onHistoryC
             }}
             className="text-coral-gradient"
           >
-            CYBEROUS <span style={{ fontSize: '13px', fontWeight: 500, color: '#DFD9D8', WebkitTextFillColor: '#DFD9D8' }}>Shield</span>
+            Cyberous
           </span>
         </div>
 

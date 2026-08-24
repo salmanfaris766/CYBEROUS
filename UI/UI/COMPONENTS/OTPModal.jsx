@@ -144,7 +144,7 @@ export default function OTPModal({ isOpen, onClose, onSuccess, contextMessage })
               fontSize: '26px',
             }}
           >
-            🔐
+            <span style={{ fontSize: '26px' }}>●</span>
           </div>
 
           <h2
@@ -169,7 +169,7 @@ export default function OTPModal({ isOpen, onClose, onSuccess, contextMessage })
             }}
           >
             {contextMessage ||
-              'CYBEROUS detected an elevated behavioral risk score. Enter the 6-digit OTP code to verify your human biometric identity.'}
+              'Cyberous detected an elevated behavioral risk score. Enter the 6-digit OTP code to verify your human biometric identity.'}
           </p>
 
           {/* 6 Digit Input Boxes */}

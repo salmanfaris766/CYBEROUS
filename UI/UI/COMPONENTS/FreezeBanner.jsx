@@ -50,7 +50,7 @@ export default function FreezeBanner({ reason, onOpenOtp }) {
           boxShadow: '0 0 30px rgba(255, 71, 87, 0.6), inset 0 0 15px rgba(255, 71, 87, 0.4)',
         }}
       >
-        🚨
+        <span style={{ fontSize: '42px' }}>●</span>
       </div>
 
       <h1
@@ -83,7 +83,7 @@ export default function FreezeBanner({ reason, onOpenOtp }) {
           letterSpacing: '0.05em',
         }}
       >
-        CRITICAL BEHAVIORAL ANOMALY ENFORCED BY CYBEROUS SHIELD
+        CRITICAL BEHAVIORAL ANOMALY ENFORCED BY CYBEROUS
       </div>
 
       <p
@@ -97,7 +97,7 @@ export default function FreezeBanner({ reason, onOpenOtp }) {
         }}
       >
         {reason ||
-          'Hostile biometrics, unnatural mouse kinetic velocity, or an unauthorized fund exfiltration signature was intercepted by the CYBEROUS multi-agent pipeline.'}
+          'Hostile biometrics, unnatural mouse kinetic velocity, or an unauthorized fund exfiltration signature was intercepted by the Cyberous multi-agent pipeline.'}
       </p>
 
       {/* Action Buttons */}
@@ -134,7 +134,7 @@ export default function FreezeBanner({ reason, onOpenOtp }) {
               e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.25)';
             }}
           >
-            🔐 Emergency OTP Challenge
+            Emergency OTP Challenge
           </button>
         )}
 

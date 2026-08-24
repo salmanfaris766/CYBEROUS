@@ -162,7 +162,6 @@ export default function Transfer({ cyberousEnabled }) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '24px' }}>
-          <span style={{ fontSize: '24px' }}>💸</span>
           <h1
             id="transfer-card-header"
             style={{
