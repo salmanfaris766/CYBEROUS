@@ -51,8 +51,15 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
     }
 
     // Add attack simulation flag if set
-    if (isAttackSimulation && behavior_data) {
-      behavior_data.is_attack_simulation = true;
+    if (isAttackSimulation) {
+      behavior_data = {
+        is_attack_simulation: true,
+        avg_keystroke_interval: 10,
+        avg_hold_duration: 5,
+        session_duration: 100,
+        ip_address: "127.0.0.1",
+        avg_mouse_velocity: 0
+      };
     }
 
     try {
