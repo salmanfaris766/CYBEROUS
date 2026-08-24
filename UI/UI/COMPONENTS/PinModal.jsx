@@ -78,7 +78,7 @@ export default function PinModal({ isOpen, onClose, onConfirm, amount, recipient
               fontSize: '24px',
             }}
           >
-            🔒
+            <span style={{ fontSize: '24px' }}>●</span>
           </div>
 
           <h2
@@ -183,6 +183,10 @@ export default function PinModal({ isOpen, onClose, onConfirm, amount, recipient
                   </div>
                 );
               })}
+            </div>
+
+            <div style={{ fontSize: '12px', color: 'rgba(223, 217, 216, 0.6)', marginBottom: '20px' }}>
+              Default PIN: <strong style={{ color: '#FC8F8F' }}>1234</strong>
             </div>
 
             {error && (

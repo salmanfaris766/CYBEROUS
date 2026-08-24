@@ -13,7 +13,7 @@ import {
 import PipelineViz from './PipelineViz';
 import FreezeBanner from './FreezeBanner';
 import OTPModal from './OTPModal';
-import { fetchTransactions, fetchTrustHistory } from './api';
+import { fetchTransactions, fetchTrustHistory, fetchAuditLogs } from './api';
 
 function AnimatedNumber({ value, prefix = '', suffix = '', decimals = 0 }) {
   const [displayValue, setDisplayValue] = useState(Number(value) || 0);
@@ -65,6 +65,7 @@ export default function Dashboard({ cyberousEnabled }) {
   const [freezeReason, setFreezeReason] = useState('');
   const [transactions, setTransactions] = useState([]);
   const [historyData, setHistoryData] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [currentTime, setCurrentTime] = useState('');
 
@@ -96,6 +97,10 @@ export default function Dashboard({ cyberousEnabled }) {
 
     fetchTrustHistory().then((data) => {
       if (data && data.history) setHistoryData(data.history);
+    });
+
+    fetchAuditLogs().then((data) => {
+      if (data && data.logs) setAuditLogs(data.logs);
     });
   }, []);
 

@@ -282,4 +282,19 @@ export async function fetchTrustHistory() {
   }
 }
 
+export async function fetchAuditLogs() {
+  try {
+    const res = await api.get('/api/audit-logs');
+    return res.data;
+  } catch (err) {
+    // Fallback audit logs
+    return {
+      logs: [
+        { id: 1, event_type: 'LOGIN_SUCCESS', username: 'naren', details: 'Successful login from 127.0.0.1', timestamp: 'Today, 09:14 AM', severity: 'info' },
+        { id: 2, event_type: 'TRANSFER_GRANTED', username: 'naren', details: 'Transfer of ₹250.00 to Bob Martinez approved', timestamp: 'Today, 09:30 AM', severity: 'info' },
+      ],
+    };
+  }
+}
+
 export default api;

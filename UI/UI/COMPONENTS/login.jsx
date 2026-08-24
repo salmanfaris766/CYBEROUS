@@ -5,6 +5,7 @@ import { SignalCollector } from './signalcollector';
 import CyberousToggle from './cyberoustoggle';
 import OTPModal from './OTPModal';
 import { loginUser } from './api';
+import { fetchAuditLogs } from './api';
 
 export default function Login({ cyberousEnabled, setCyberousEnabled }) {
   const navigate = useNavigate();
@@ -94,8 +95,16 @@ export default function Login({ cyberousEnabled, setCyberousEnabled }) {
           sessionStorage.setItem('login_agents', JSON.stringify(err.data.agents));
         }
         setOtpContext(freezeReason);
-        setErrorMsg('Account frozen. Multi-vector threat detected. OTP verification required.');
+        setErrorMsg('CRITICAL ALERT: Account Frozen Due to Automated Bot Attack');
         setShowOtpModal(true);
+        // Auto-fetch audit logs to show attack entry
+        fetchAuditLogs().then((data) => {
+          if (data && data.logs) {
+            sessionStorage.setItem('audit_logs', JSON.stringify(data.logs));
+          }
+        }).catch(() => {
+          // Ignore error if audit logs fetch fails
+        });
       } else if (err.status === 401 || err.response?.status === 401) {
         setErrorMsg('Invalid credentials. Check username or password.');
       } else {

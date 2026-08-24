@@ -47,7 +47,7 @@ users_db = {
     "naren": {
         "username": "naren",
         "password": hash_password("password123"),
-        "balance": 12450.00,
+        "balance": 500000.00,
         "pin": "1234",
         "frozen": False,
         "trust_score": 82
@@ -479,7 +479,7 @@ async def get_audit_logs(username: str = Depends(verify_token)):
 @app.post("/api/reset")
 async def reset_demo():
     """Reset demo database to initial state"""
-    users_db["naren"]["balance"] = 12450.00
+    users_db["naren"]["balance"] = 500000.00
     users_db["naren"]["trust_score"] = 82
     users_db["naren"]["frozen"] = False
     
