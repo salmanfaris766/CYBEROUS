@@ -9,7 +9,7 @@ import { executeTransfer } from './api';
 
 export default function Transfer({ cyberousEnabled }) {
   const navigate = useNavigate();
-  const [balance, setBalance] = useState(12450.0);
+  const [balance, setBalance] = useState(0);
   const [recipient, setRecipient] = useState('Bob Martinez');
   const [amount, setAmount] = useState('250.00');
   const [showPinModal, setShowPinModal] = useState(false);
@@ -20,8 +20,10 @@ export default function Transfer({ cyberousEnabled }) {
   const [replayKey, setReplayKey] = useState(0);
 
   useEffect(() => {
-    const storedBalance = parseFloat(localStorage.getItem('balance') || '12450.00');
-    setBalance(storedBalance);
+    const storedBalance = localStorage.getItem('balance');
+    if (storedBalance) {
+      setBalance(parseFloat(storedBalance));
+    }
 
     if (localStorage.getItem('frozen') === 'true') {
       navigate('/dashboard');

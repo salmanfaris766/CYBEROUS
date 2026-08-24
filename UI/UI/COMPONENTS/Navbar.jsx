@@ -39,9 +39,13 @@ export default function Navbar({ cyberousEnabled, setCyberousEnabled, onHistoryC
   const handleSignOut = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('username');
+    localStorage.removeItem('balance');
+    localStorage.removeItem('trust_score');
+    localStorage.removeItem('cyberous_enabled');
     localStorage.removeItem('frozen');
     localStorage.removeItem('freeze_reason');
     sessionStorage.removeItem('login_agents');
+    sessionStorage.removeItem('audit_logs');
     navigate('/login');
   };
 

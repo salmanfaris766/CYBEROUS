@@ -58,9 +58,9 @@ function AnimatedNumber({ value, prefix = '', suffix = '', decimals = 0 }) {
 
 export default function Dashboard({ cyberousEnabled }) {
   const navigate = useNavigate();
-  const [username, setUsername] = useState('Alice');
-  const [balance, setBalance] = useState(12450.0);
-  const [trustScore, setTrustScore] = useState(92);
+  const [username, setUsername] = useState('');
+  const [balance, setBalance] = useState(0);
+  const [trustScore, setTrustScore] = useState(0);
   const [isFrozen, setIsFrozen] = useState(false);
   const [freezeReason, setFreezeReason] = useState('');
   const [transactions, setTransactions] = useState([]);
@@ -70,15 +70,15 @@ export default function Dashboard({ cyberousEnabled }) {
   const [currentTime, setCurrentTime] = useState('');
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('username') || 'Alice';
-    const storedBalance = parseFloat(localStorage.getItem('balance') || '12450.00');
-    const storedScore = parseInt(localStorage.getItem('trust_score') || '92', 10);
+    const storedUser = localStorage.getItem('username');
+    const storedBalance = localStorage.getItem('balance');
+    const storedScore = localStorage.getItem('trust_score');
     const frozenState = localStorage.getItem('frozen') === 'true';
     const reason = localStorage.getItem('freeze_reason') || '';
 
-    setUsername(storedUser);
-    setBalance(storedBalance);
-    setTrustScore(storedScore);
+    if (storedUser) setUsername(storedUser);
+    if (storedBalance) setBalance(parseFloat(storedBalance));
+    if (storedScore) setTrustScore(parseInt(storedScore, 10));
     setIsFrozen(frozenState);
     setFreezeReason(reason);
 
